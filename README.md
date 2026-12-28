@@ -21,14 +21,14 @@ public/                 # everything Cloudflare Pages serves
 ## Preview locally
 
 ```
-python -m http.server 8080 --directory public
+python -m http.server 8080 --bind 127.0.0.1 --directory public
 ```
 
 Then open http://localhost:8080.
 
 ## Deploy
 
-Hosted on Cloudflare Pages, connected to this repository. Every push to `master` deploys automatically.
+Use these settings when connecting the repository to Cloudflare Pages:
 
 | Setting                | Value    |
 | ---------------------- | -------- |

@@ -1,0 +1,29 @@
+# Subhendu Pandit
+
+> Ph.D. chemist and data scientist at Lam Research (Tualatin, Oregon) building machine learning for semiconductor manufacturing equipment. Former thin-film deposition process engineer. Works where chemistry, semiconductor process engineering and AI meet.
+
+## Current role
+
+- Data Scientist, Equipment Intelligence, Lam Research (2025 to present).
+- Predictive models that flag equipment degradation before failures, data pipelines and dashboards for equipment health across fab sites, and root-cause analysis during high-volume manufacturing escalations.
+- Helps develop new on-tool sensors, including a vision system for deposition equipment.
+
+## Background
+
+- Process Engineer, Lam Research (2022 to 2025): developed and sustained PECVD, ALD and area-selective deposition processes for leading-edge logic and memory; designed experiments to improve within-wafer uniformity and yield.
+- Ph.D., Chemistry, University of Illinois Urbana-Champaign (2017 to 2022), advisor Prof. Shuming Nie: nanomaterials for biomolecular sensing and cancer imaging; machine learning applied to spectroscopic sensor data. 17 peer-reviewed publications.
+- B.S. and M.S., Chemistry and Materials Science, Indian Institute of Science, Bangalore (2012 to 2017): functionalized 2D MoS2 nanomaterials.
+
+## Skills
+
+- Data and ML: Python, SQL, pandas, scikit-learn, TensorFlow, time-series analysis, anomaly detection, predictive maintenance, PCA, classification and clustering, Streamlit, Docker.
+- Semiconductor process: PECVD, ALD, area-selective deposition, design of experiments, statistical process control, root-cause analysis, equipment health monitoring, high-volume manufacturing.
+- Materials and characterization: nanomaterials, 2D materials, surface functionalization, TEM, SEM, XPS, SIMS, ellipsometry.
+- Sensing and imaging: Raman/SERS, fluorescence and UV-Vis spectroscopy, photoacoustic and multi-modal imaging, sensor-array design.
+
+## Links
+
+- [Website](https://www.subhendupandit.com/)
+- [LinkedIn](https://www.linkedin.com/in/subhendupandit/)
+- [Google Scholar](https://scholar.google.com/citations?user=iqB5FSYAAAAJ)
+- [Blog on Medium](https://nomadchemist.medium.com/)

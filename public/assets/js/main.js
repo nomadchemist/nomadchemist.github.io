@@ -14,6 +14,7 @@
   if (reduceMotion || !("IntersectionObserver" in window)) {
     reveals.forEach((el) => el.classList.add("in"));
   } else {
+    document.documentElement.classList.add("js");
     const groups = new Map();
     reveals.forEach((el) => {
       const i = groups.get(el.parentElement) || 0;
@@ -28,42 +29,123 @@
     reveals.forEach((el) => io.observe(el));
   }
 
-  // Wafer die map: square grid clipped to a circle
-  const diesEl = document.querySelector(".dies");
-  const counter = document.querySelector("[data-counter]");
-  const n = 14;
-  const live = [];
-  if (diesEl) {
-    diesEl.style.setProperty("--n", n);
-    const frag = document.createDocumentFragment();
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const d = document.createElement("span");
-        d.className = "die";
-        const x = c + 0.5 - n / 2, y = r + 0.5 - n / 2;
-        if (Math.hypot(x, y) > n / 2 - 0.35) d.classList.add("off"); else live.push(d);
-        frag.appendChild(d);
+  // Synthetic thin-film thickness deviation (nm, mean removed) built from a low-order
+  // Zernike decomposition through radial order 2: Noll-normalised radial Z(2,0) plus the
+  // two tilts Z(1,1) and Z(1,-1).
+  // The wafer map is exactly the sum of the layers, and every layer shares one colour scale.
+  const wafer = document.querySelector(".wafer");
+  const stage = document.querySelector(".wafer-stage");
+  const trigger = stage.querySelector(".wafer-trigger");
+  const components = stage.querySelector(".components");
+  const modes = [
+    { name: "Radial", index: "Z₂⁰", coeff: 4.0, value: (x, y, r2) => Math.sqrt(3) * (2 * r2 - 1) },
+    { name: "Tilt X", index: "Z₁¹", coeff: 2.5, value: (x) => 2 * x },
+    { name: "Tilt Y", index: "Z₁⁻¹", coeff: -1.5, value: (x, y) => 2 * y },
+  ];
+  const term = (m) => (x, y, r2) => m.coeff * m.value(x, y, r2);
+  function combined(x, y, r2) {
+    return modes.reduce((sum, m) => sum + term(m)(x, y, r2), 0);
+  }
+  let scale = 0;
+  for (let y = -1; y <= 1; y += 0.01) {
+    for (let x = -1; x <= 1; x += 0.01) {
+      const r2 = x * x + y * y;
+      if (r2 <= 1) scale = Math.max(scale, Math.abs(combined(x, y, r2)));
+    }
+  }
+  function renderMap(value, size, film = false) {
+    const layer = document.createElement("canvas");
+    layer.width = layer.height = size;
+    const ctx = layer.getContext("2d");
+    const image = ctx.createImageData(size, size);
+    for (let row = 0; row < size; row++) {
+      const y = 1 - (2 * row + 1) / size;
+      for (let col = 0; col < size; col++) {
+        const x = (2 * col + 1) / size - 1;
+        const r2 = x * x + y * y;
+        if (r2 > 1) continue;
+        const z = value(x, y, r2) / scale;
+        const high = Math.max(0, z), low = Math.max(0, -z);
+        const contour = 55 * Math.max(0, 1 - Math.abs(z * 8 - Math.round(z * 8)) * 15);
+        const i = (row * size + col) * 4;
+        image.data[i] = 22 + 90 * high + 120 * low + contour;
+        image.data[i + 1] = 51 + 192 * high + 48 * low + contour;
+        image.data[i + 2] = 78 + 130 * high + 168 * low + contour;
+        // Peeled films are see-through where the term is near zero.
+        image.data[i + 3] = film ? Math.min(255, 95 + 200 * Math.abs(z) + 2 * contour) : 230;
       }
     }
-    diesEl.appendChild(frag);
+    ctx.putImageData(image, 0, 0);
+    return layer;
   }
 
-  let scanned = 0;
-  const lightDie = () => {
-    const d = live[Math.floor(Math.random() * live.length)];
-    const cls = Math.random() < 0.12 ? "flag" : "hit";
-    d.classList.add(cls);
-    setTimeout(() => d.classList.remove(cls), 900 + Math.random() * 1200);
-    scanned += 1;
-    if (counter) counter.textContent = scanned.toLocaleString();
-  };
-  if (live.length) {
-    if (reduceMotion) {
-      live.forEach((d, i) => { if (i % 7 === 0) d.classList.add("hit"); });
-      if (counter) counter.textContent = live.length;
-    } else {
-      setInterval(() => { if (!document.hidden) { lightDie(); if (Math.random() < 0.5) lightDie(); } }, 140);
-    }
+  const nm = (c) => `${Math.abs(c).toFixed(1)} nm`;
+  if (document.createElement("canvas").getContext("2d")) {
+    const stack = stage.querySelector(".stack");
+    const plot = stage.querySelector(".wafer-plot");
+    wafer.prepend(renderMap(combined, 640));
+    modes.forEach((mode, i) => {
+      const layer = document.createElement("span");
+      layer.className = "layer";
+      layer.style.setProperty("--i", i + 1);
+      const disc = document.createElement("span");
+      disc.className = "disc";
+      disc.append(renderMap(term(mode), 480, true));
+      const label = document.createElement("span");
+      label.className = "layer-label";
+      const top = i === modes.length - 1;
+      const op = document.createElement("span");
+      op.className = "op";
+      op.textContent = top ? "" : mode.coeff < 0 ? "−" : "+";
+      const text = document.createElement("span");
+      const weight = document.createElement("b");
+      weight.textContent = `${top && mode.coeff < 0 ? "−" : ""}${nm(mode.coeff)} · ${mode.index}`;
+      text.append(weight, mode.name);
+      label.append(op, text);
+      layer.append(disc, label);
+      stack.append(layer);
+    });
+    components.textContent = "Low-order Zernike decomposition (through radial order 2): " +
+      modes.map((m) => `${m.coeff < 0 ? "minus " : ""}${nm(m.coeff)} ${m.name} (${m.index})`).join(", ") + ".";
+
+    // Progress 0..1: scroll drives it both ways; click/tap/keys toggle it.
+    let p = 0, target = 0, frame = 0;
+    const apply = () => {
+      stage.style.setProperty("--p", p.toFixed(4));
+      const open = p > 0.5;
+      trigger.setAttribute("aria-expanded", String(open));
+      components.setAttribute("aria-hidden", String(!open));
+    };
+    const step = () => {
+      p += (target - p) * 0.12;
+      if (Math.abs(target - p) < 0.002) p = target;
+      apply();
+      frame = p === target ? 0 : requestAnimationFrame(step);
+    };
+    const go = (t) => {
+      target = t;
+      if (reduceMotion) { p = t; apply(); }
+      else if (!frame) frame = requestAnimationFrame(step);
+    };
+    // Starts peeling once the wafer centre rises past its resting spot (or 75% of the viewport).
+    const scrollProgress = () => {
+      const r = plot.getBoundingClientRect();
+      const centre = r.top + r.height / 2;
+      const anchor = Math.min(centre + window.scrollY, innerHeight * 0.75);
+      const raw = Math.min(1, Math.max(0, (anchor - centre) / (innerHeight * 0.25)));
+      return reduceMotion ? Math.round(raw) : raw;
+    };
+    let scrollQueued = false;
+    window.addEventListener("scroll", () => {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      requestAnimationFrame(() => { scrollQueued = false; go(scrollProgress()); });
+    }, { passive: true });
+    trigger.disabled = false;
+    trigger.addEventListener("click", () => go(target > 0.5 ? 0 : 1));
+    go(scrollProgress());
+  } else {
+    console.warn("Zernike wafer map unavailable: Canvas 2D is not supported.");
   }
 
   // Typed role rotator
@@ -86,7 +168,6 @@
   // Pointer effects: spotlight, wafer tilt, card glow
   if (finePointer && !reduceMotion) {
     const root = document.documentElement;
-    const wafer = document.querySelector(".wafer");
     let raf = 0, px = 0, py = 0;
     window.addEventListener("pointermove", (e) => {
       px = e.clientX; py = e.clientY;
@@ -95,12 +176,13 @@
         raf = 0;
         root.style.setProperty("--mx", `${px}px`);
         root.style.setProperty("--my", `${py}px`);
-        if (wafer) {
-          const r = wafer.getBoundingClientRect();
+        const stack = document.querySelector(".stack");
+        if (stack) {
+          const r = stack.getBoundingClientRect();
           const dx = (px - (r.left + r.width / 2)) / window.innerWidth;
           const dy = (py - (r.top + r.height / 2)) / window.innerHeight;
-          wafer.style.setProperty("--ty", `${dx * 30}deg`);
-          wafer.style.setProperty("--tx", `${-dy * 30}deg`);
+          stack.style.setProperty("--ty", `${dx * 30}deg`);
+          stack.style.setProperty("--tx", `${-dy * 30}deg`);
         }
       });
     }, { passive: true });
