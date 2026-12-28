@@ -135,15 +135,32 @@
       const raw = Math.min(1, Math.max(0, (anchor - centre) / (innerHeight * 0.25)));
       return reduceMotion ? Math.round(raw) : raw;
     };
-    let scrollQueued = false;
+    let scrollQueued = false, engaged = false;
     window.addEventListener("scroll", () => {
       if (scrollQueued) return;
       scrollQueued = true;
-      requestAnimationFrame(() => { scrollQueued = false; go(scrollProgress()); });
+      requestAnimationFrame(() => {
+        scrollQueued = false;
+        const s = scrollProgress();
+        if (s > 0) engaged = true;
+        go(s);
+      });
     }, { passive: true });
     trigger.disabled = false;
-    trigger.addEventListener("click", () => go(target > 0.5 ? 0 : 1));
+    trigger.addEventListener("click", () => { engaged = true; go(target > 0.5 ? 0 : 1); });
     go(scrollProgress());
+
+    // Idle hint: lift the films slightly, then settle, until the visitor interacts.
+    if (!reduceMotion) {
+      const PEEK = 0.09;
+      const peek = () => {
+        if (engaged || target !== 0 || document.hidden) return;
+        go(PEEK);
+        setTimeout(() => { if (!engaged && target === PEEK) go(0); }, 650);
+      };
+      setTimeout(peek, 2500);
+      const timer = setInterval(() => (engaged ? clearInterval(timer) : peek()), 7000);
+    }
   } else {
     console.warn("Zernike wafer map unavailable: Canvas 2D is not supported.");
   }
