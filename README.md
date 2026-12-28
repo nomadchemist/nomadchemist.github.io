@@ -36,3 +36,5 @@ Use these settings when connecting the repository to Cloudflare Pages:
 | Framework preset       | None     |
 | Build command          | (empty)  |
 | Build output directory | `public` |
+
+`nomadchemist.github.io` only redirects to www.subhendupandit.com. The redirect page is published by [.github/workflows/github-pages-redirect.yml](.github/workflows/github-pages-redirect.yml). In the repository's Settings → Pages, Source must be set to **GitHub Actions**.

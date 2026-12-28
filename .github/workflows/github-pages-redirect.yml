@@ -1,0 +1,51 @@
+# The real site is served by Cloudflare from public/. GitHub Pages only
+# publishes a redirect so nomadchemist.github.io forwards to the real domain.
+name: GitHub Pages redirect
+
+on:
+  push:
+    branches: [master]
+    paths: [.github/workflows/github-pages-redirect.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Build redirect page
+        run: |
+          mkdir site
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>Subhendu Pandit</title>
+            <meta name="robots" content="noindex">
+            <link rel="canonical" href="https://www.subhendupandit.com/">
+            <meta http-equiv="refresh" content="0; url=https://www.subhendupandit.com/">
+            <script>location.replace("https://www.subhendupandit.com/");</script>
+          </head>
+          <body><p>Moved to <a href="https://www.subhendupandit.com/">www.subhendupandit.com</a>.</p></body>
+          </html>
+          EOF
+          cp site/index.html site/404.html
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
